@@ -94,5 +94,21 @@ app.ws('/ws', (ws) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3000;app.get('/', (req, res) => res.send(`
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ona</title>
+<style>body{font-family:sans-serif;max-width:600px;margin:0 auto;padding:16px;background:#fdf6ff} #chat{height:60vh;overflow:auto;border:1px solid #ddd;padding:10px;background:#fff;border-radius:12px} .me{text-align:right;color:#7c3aed} input{width:75%;padding:12px} button{padding:12px;background:#7c3aed;color:#fff;border:0;border-radius:8px}</style>
+</head><body><h2>💜 Ona</h2><div id="chat"></div><br>
+<input id="m" placeholder="Yi magana da Ona..."><button onclick="send()">Send</button>
+<script>
+async function send(){
+  let m=document.getElementById('m'); if(!m.value) return;
+  let c=document.getElementById('chat');
+  c.innerHTML+='<p class="me">'+m.value+'</p>';
+  let t=m.value; m.value='';
+  let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t})});
+  let d=await r.json();
+  c.innerHTML+='<p>💜 '+d.reply+'</p>'; c.scrollTop=c.scrollHeight;
+}
+</script></body></html>
+`));
 app.listen(PORT, () => console.log(`Peace - Ona running on ${PORT}`));
