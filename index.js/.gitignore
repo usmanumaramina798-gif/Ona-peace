@@ -1,5 +1,8 @@
 node_modules/
 .env
-users.json
-transcripts.jsonl
+audio/
+*.wav
+Users.json
+Transcripts.jsonl
 *.log
+.DS_Store
