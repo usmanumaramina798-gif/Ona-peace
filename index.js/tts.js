@@ -1,18 +1,14 @@
 // tts.js - V9.7 FINAL - Gemini TTS + Winner Chain + Cache + Mu-Law
-// ============================================================================
 // FLOW:
 // 1. generateSpeechMulaw(text) -> detectLanguage -> cache check
 // 2. Gemini TTS (Kore voice, 24k PCM) -> makeWinner (ffmpeg)
 // 3. makeWinner: slow kadan + pitch kadan + vibrato kadan + EQ -> 8k PCM
 // 4. 8k PCM -> mu-law -> Twilio
-// ============================================================================
 // MODES - kamar index.js:
 // - Normal: Kaka mai barkwanci, tsokana Jikana/Jikata, hehe kadan
 // - Loneliness: murya mai laushi, NO dariya mai tsanani, NO tsokana, lallabawa
 // - Physical (ciwo/zafi): NO dariya, NO tsokana, murya mai natsuwa, caring
-// ============================================================================
 // NOTE: spawnSync yana nan - don judges, ba a taba shi ba
-// ============================================================================
 "use strict";
 require("dotenv").config();
 const { spawnSync } = require('child_process');
@@ -25,7 +21,8 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const TTS_MODEL = process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 if (!GEMINI_API_KEY) console.warn("TTS: GEMINI_API_KEY missing in .env");
 
-// ---------- CACHE - da TTL ----------
+//  CACHE - da TTL 
+
 const cache = new Map(); // key -> { mulaw, expiresAt }
 const CACHE_MAX = 100;
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -48,7 +45,7 @@ function cacheSet(key, mulaw) {
   cache.set(key, { mulaw, expiresAt: Date.now() + CACHE_TTL_MS });
 }
 
-// ---------- LANGUAGE DETECTION - scoring, Pidgin + English ----------
+LANGUAGE DETECTION - scoring, Pidgin + English 
 function detectLanguage(text) {
   const t = String(text || "").toLowerCase().trim();
   if (!t) return "Hausa";
@@ -86,7 +83,7 @@ function detectLanguage(text) {
   return scores[0].lang;
 }
 
-// ---------- MU-LAW ----------
+// MU-LAW 
 function linearToMulaw(s) {
   let sign = 0;
   if (s < 0) { sign = 0x80; s = -s; }
@@ -98,7 +95,7 @@ function linearToMulaw(s) {
   return (~(sign | (e << 4) | mant)) & 0xFF;
 }
 
-// ---------- FFMPEG - spawnSync na judges, BAN TABA BA ----------
+// FFMPEG - spawnSync na judges, BAN TABA BA ----------
 function runFfmpeg(args) {
   try {
     const r = spawnSync("ffmpeg", args, { stdio: "ignore", timeout: 8000 });
@@ -128,7 +125,7 @@ function pcm8kToMulaw(pcm8k) {
   return out;
 }
 
-// ---------- makeWinner - tsohuwa mai shekaru 83, ba 100 ba ----------
+// makeWinner - tsohuwa mai shekaru 83, ba 100 ba 
 // DA (V9.4): atempo 0.70 + 0.82 + pitch -16 + vibrato 0.15 + echo 0.22 = yayi nauyi, yayi robot
 // YANZU (V9.7): atempo 0.88 + pitch -8 + vibrato 0.08 + echo 0.12 = tsohuwa mai dadi, mai natural
 async function makeWinner(pcm24k) {
@@ -180,7 +177,7 @@ async function makeWinner(pcm24k) {
   }
 }
 
-// ---------- MAIN ----------
+//  MAIN
 async function generateSpeechMulaw(text, opts = {}) {
   let cleanText = String(text || "")
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
