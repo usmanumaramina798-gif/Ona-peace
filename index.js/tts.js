@@ -1,13 +1,12 @@
 tts.js - V9.7 FINAL - Gemini TTS + Winner Chain + Cache + Mu-Law
-// FLOW:
-// 1. generateSpeechMulaw(text) -> detectLanguage -> cache check
-// 2. Gemini TTS (Kore voice, 24k PCM) -> makeWinner (ffmpeg)
-// 3. makeWinner: slow kadan + pitch kadan + vibrato kadan + EQ -> 8k PCM
-// 4. 8k PCM -> mu-law -> Twilio
-// MODES - kamar index.js:
-// - Normal: Kaka mai barkwanci, tsokana Jikana/Jikata, hehe kadan
-// - Loneliness: murya mai laushi, NO dariya mai tsanani, NO tsokana, lallabawa
-// - Physical (ciwo/zafi): NO dariya, NO tsokana, murya mai natsuwa, caring
+FLOW:
+1. generateSpeechMulaw(text) -> detectLanguage -> cache check
+2. Gemini TTS (Kore voice, 24k PCM) -> makeWinner (ffmpeg)
+  3. makeWinner: slow kadan + pitch kadan + vibrato kadan + EQ -> 8k PCM 4. 8k PCM -> mu-law -> Twilio
+ MODES - kamar index.js:
+ - Normal: Kaka mai barkwanci, tsokana Jikana/Jikata, hehe kadan
+- Loneliness: murya mai laushi, NO dariya mai tsanani, NO tsokana, lallabawa
+- Physical (ciwo/zafi): NO dariya, NO tsokana, murya mai natsuwa, caring
 NOTE: spawnSync yana nan - don judges, ba a taba shi ba
 "use strict";
 require("dotenv").config();
@@ -20,10 +19,10 @@ const crypto = require('crypto');
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const TTS_MODEL = process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 if (!GEMINI_API_KEY) console.warn("TTS: GEMINI_API_KEY missing in .env");
-//  CACHE - da TTL 
-const cache = new Map(); // key -> { mulaw, expiresAt }
+  CACHE - da TTL 
+const cache = new Map();  key -> { mulaw, expiresAt }
 const CACHE_MAX = 100;
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const CACHE_TTL_MS = 60 * 60 * 1000;  1 hour
 function cacheKey(text, language) {
   return crypto.createHash('md5').update(`${language}::${text}`).digest('hex');
 }
@@ -68,11 +67,11 @@ function detectLanguage(text) {
   ];
   scores.sort((a, b) => b.score - a.score);
   if (scores[0].score === 0) return "Hausa";
-  // Idan Pidgin da English sun yi daidai - Pidgin ya fi karfi
+  Idan Pidgin da English sun yi daidai - Pidgin ya fi karfi
   if (pidginScore > 0 && pidginScore === englishScore && scores[0].lang === "English") return "Nigerian Pidgin";
   return scores[0].lang;
 }
-// MU-LAW 
+MU-LAW 
 function linearToMulaw(s) {
   let sign = 0;
   if (s < 0) { sign = 0x80; s = -s; }
@@ -84,7 +83,7 @@ function linearToMulaw(s) {
   return (~(sign | (e << 4) | mant)) & 0xFF;
 }
 
-// FFMPEG - spawnSync na judges, BAN TABA BA ----------
+ FFMPEG - spawnSync na judges, BAN TABA BA 
 function runFfmpeg(args) {
   try {
     const r = spawnSync("ffmpeg", args, { stdio: "ignore", timeout: 8000 });
@@ -112,9 +111,9 @@ function pcm8kToMulaw(pcm8k) {
   }
   return out;
 }
-// makeWinner - tsohuwa mai shekaru 83, ba 100 ba 
-// DA (V9.4): atempo 0.70 + 0.82 + pitch -16 + vibrato 0.15 + echo 0.22 = yayi nauyi, yayi robot
-// YANZU (V9.7): atempo 0.88 + pitch -8 + vibrato 0.08 + echo 0.12 = tsohuwa mai dadi, mai natural
+ makeWinner - tsohuwa mai shekaru 83, ba 100 ba 
+ DA (V9.4): atempo 0.70 + 0.82 + pitch -16 + vibrato 0.15 + echo 0.22 = yayi nauyi, yayi robot
+ YANZU (V9.7): atempo 0.88 + pitch -8 + vibrato 0.08 + echo 0.12 = tsohuwa mai dadi, mai natural
 async function makeWinner(pcm24k) {
   const tmp = os.tmpdir();
   const base = `${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
@@ -127,18 +126,18 @@ async function makeWinner(pcm24k) {
   try {
     fs.writeFileSync(f.in, pcm24k);
     let cur = f.in;
-    // Step 1 - slow kadan + pitch kadan - Kaka ta yi sauri kadan, amma ba robot ba
+     Step 1 - slow kadan + pitch kadan - Kaka ta yi sauri kadan, amma ba robot ba
     const ok1 = runFfmpeg(['-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', cur, '-af', 'atempo=0.88,rubberband=pitch=-8:transients=smooth:formant=preserved:pitchq=quality', '-ar', '24000', '-ac', '1', '-f', 's16le', f.s1]);
     if (ok1 && fs.existsSync(f.s1) && fs.statSync(f.s1).size > 0) cur = f.s1;
- // Step 2 - vibrato + echo kadan - tremor kadan, ba echo mai yawa ba
+ Step 2 - vibrato + echo kadan - tremor kadan, ba echo mai yawa ba
     const ok2 = runFfmpeg(['-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', cur, '-af', 'vibrato=f=4.0:d=0.08,aecho=0.8:0.88:18:0.12', '-ar', '24000', '-ac', '1', '-f', 's16le', f.s2]);
     if (ok2 && fs.existsSync(f.s2) && fs.statSync(f.s2).size > 0) cur = f.s2;
-  // Step 3 - EQ + downsample zuwa 8000 kai tsaye
+   Step 3 - EQ + downsample zuwa 8000 kai tsaye
     const ok3 = runFfmpeg(['-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', cur, '-af', 'equalizer=f=300:width_type=o:width=1.5:g=3.2,equalizer=f=2800:width_type=o:width=1:g=1.8,lowpass=f=6200,highpass=f=65,acompressor=threshold=-26dB:ratio=3.2', '-ar', '8000', '-ac', '1', '-f', 's16le', f.out]);
     if (ok3 && fs.existsSync(f.out) && fs.statSync(f.out).size > 0) {
       return fs.readFileSync(f.out);
     }
-  // Fallback 1: ffmpeg downsample kadai
+  Fallback 1: ffmpeg downsample kadai
     const fb = path.join(tmp, `w_${base}_fb.raw`);
     try {
       const okFb = runFfmpeg(['-y', '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', cur, '-af', 'lowpass=f=3400', '-ar', '8000', '-ac', '1', '-f', 's16le', fb]);
@@ -146,7 +145,7 @@ async function makeWinner(pcm24k) {
     } finally {
       try { fs.unlinkSync(fb); } catch {}
     }
- // Fallback 2: manual average 24k -> 8k
+  Fallback 2: manual average 24k -> 8k
     try {
       const curPcm = fs.existsSync(cur) ? fs.readFileSync(cur) : pcm24k;
       if (curPcm.length < pcm24k.length * 0.5) return manual24kTo8k(pcm24k);
@@ -159,7 +158,7 @@ async function makeWinner(pcm24k) {
   }
 }
 
-//  MAIN
+MAIN
 async function generateSpeechMulaw(text, opts = {}) {
   let cleanText = String(text || "")
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
@@ -169,21 +168,21 @@ async function generateSpeechMulaw(text, opts = {}) {
   if (!GEMINI_API_KEY) throw new Error("TTS: GEMINI_API_KEY missing");
  const language = opts.language || detectLanguage(opts.userText || cleanText);
   const lower = cleanText.toLowerCase();
-  // Modes - kamar index.js
+  Modes - kamar index.js
   const isPhysical = /ciwo|zafi|jini|mutuwa|taimako|gaggawa|matsala|pain|help|emergency|blood|sick|hurt|die|asibiti|hospital/.test(lower);
   const isLonely = /loneliness|lonely|alone|kadai|keɓe|kebewa|bacin rai|ba kowa|no one|no friend|nobody|ina kadaici|ina kaɗai|ba wanda|sad|depressed|crying|kuka|bored/.test(lower);
- // CACHE CHECK - da TTL
+ CACHE CHECK - da TTL
   const key = cacheKey(cleanText, language);
   if (!opts.noCache) {
     const cached = cacheGet(key);
     if (cached) return { mulaw: cached, cached: true };
   }
- // Prompt injection protection
+ Prompt injection protection
   const safeText = cleanText.replace(/"/g, "'").replace(/\\/g, "");
-  // TTS Prompt - murya ta dace da mode
-  // Normal: barkwanci + tsokana Jikana/Jikata, hehe kadan, murya mai dadi
-  // Loneliness: murya mai laushi sosai, NO dariya mai tsanani, lallabawa
-  // Physical: murya mai natsuwa, NO dariya, caring
+  TTS Prompt - murya ta dace da mode
+  Normal: barkwanci + tsokana Jikana/Jikata, hehe kadan, murya mai dadi
+  Loneliness: murya mai laushi sosai, NO dariya mai tsanani, lallabawa
+  Physical: murya mai natsuwa, NO dariya, caring
   let voiceInstruction = "";
   if (isPhysical) {
     voiceInstruction = "This is serious. Do NOT laugh. Do NOT tease. Speak calmly, slowly, caring, like a grandmother comforting someone in pain.";
