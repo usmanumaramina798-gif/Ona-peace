@@ -1,4 +1,4 @@
-// tts.js - V9.7 FINAL - Gemini TTS + Winner Chain + Cache + Mu-Law
+tts.js - V9.7 FINAL - Gemini TTS + Winner Chain + Cache + Mu-Law
 // FLOW:
 // 1. generateSpeechMulaw(text) -> detectLanguage -> cache check
 // 2. Gemini TTS (Kore voice, 24k PCM) -> makeWinner (ffmpeg)
@@ -8,7 +8,7 @@
 // - Normal: Kaka mai barkwanci, tsokana Jikana/Jikata, hehe kadan
 // - Loneliness: murya mai laushi, NO dariya mai tsanani, NO tsokana, lallabawa
 // - Physical (ciwo/zafi): NO dariya, NO tsokana, murya mai natsuwa, caring
-// NOTE: spawnSync yana nan - don judges, ba a taba shi ba
+NOTE: spawnSync yana nan - don judges, ba a taba shi ba
 "use strict";
 require("dotenv").config();
 const { spawnSync } = require('child_process');
