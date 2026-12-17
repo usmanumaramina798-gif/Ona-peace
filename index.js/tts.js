@@ -1,13 +1,13 @@
-/tts.js - V9.7 FINAL - Gemini TTS + Winner Chain + Cache + Mu-Law
+/* tts.js - V9.7 FINAL - Gemini TTS + Winner Chain + Cache + Mu-Law
 FLOW:
-1. generateSpeechMulaw(text) -> detectLanguage -> cache check
-2. Gemini TTS (Kore voice, 24k PCM) -> makeWinner (ffmpeg)
-  3. makeWinner: slow kadan + pitch kadan + vibrato kadan + EQ -> 8k PCM 4. 8k PCM -> mu-law -> Twilio
- MODES - kamar index.js:
- - Normal: Kaka mai barkwanci, tsokana Jikana/Jikata, hehe kadan
-- Loneliness: murya mai laushi, NO dariya mai tsanani, NO tsokana, lallabawa
-- Physical (ciwo/zafi): NO dariya, NO tsokana, murya mai natsuwa, caring
-NOTE: spawnSync yana nan - don judges, ba a taba shi ba\
+1. generateSpeechMulaw(text, voiceName) → Promise<Buffer>
+2. Idan audio → cache (MD5) → 3. Idan babu → Winner Chain:
+   Gemini (gemini-2.5-flash-preview-tts) → Deepgram (aura-2-thalia-en) →
+   Google Cloud TTS (SSML) → fallback = aiki tare da kowanne murya
+CACHE: Kowane sako a MD5. /tmp/ona-tts-cache — ba a taba .env ba.
+NOTE: Ba a taba index.js (V9.8) ba. Ba a taba index.js (V9.8) ba.
+NOTE: spawnSync yana nan don Deepgram
+NOTE: spawnSync yana nan don Deepgram (ba a taba shi ba) */
 "use strict";
 require("dotenv").config();
 const { spawnSync } = require('child_process');
